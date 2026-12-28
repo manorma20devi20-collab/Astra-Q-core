@@ -1,0 +1,48 @@
+services:
+
+  astra:
+    build: .
+    container_name: astra-qcore
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - astra_data:/app/data
+
+    depends_on:
+      - worker
+
+    networks:
+      - astra_network
+
+  worker:
+    build: .
+    container_name: astra-cloud-worker
+    restart: unless-stopped
+
+    command: python cloud_worker.py
+
+    env_file:
+      - .env
+
+    volumes:
+      - astra_data:/app/data
+
+    environment:
+      WORKER_CONCURRENCY: 3
+      WORKER_POLL_SECONDS: 5
+
+    networks:
+      - astra_network
+
+volumes:
+  astra_data:
+
+networks:
+  astra_network:
+    driver: bridge

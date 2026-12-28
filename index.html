@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>ASTRA Q-CORE | EXA-SCALE AI</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #030611;
+    color: #e5f4ff;
+    font-family: Inter, system-ui, sans-serif;
+    overflow: hidden;
+}
+
+:root {
+    --cyan: #00eaff;
+    --blue: #326bff;
+    --purple: #a855f7;
+    --glass: rgba(9, 22, 44, .78);
+}
+
+.glass {
+    background: var(--glass);
+    backdrop-filter: blur(22px);
+    border: 1px solid rgba(0,234,255,.15);
+    box-shadow: 0 0 30px rgba(0,100,255,.08);
+}
+
+.glow {
+    box-shadow:
+        0 0 12px rgba(0,234,255,.45),
+        0 0 35px rgba(0,100,255,.25);
+}
+
+.neon {
+    color: var(--cyan);
+    text-shadow: 0 0 12px rgba(0,234,255,.7);
+}
+
+#app {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+#workspace {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    flex: 1;
+    min-height: 0;
+}
+
+#sidebar {
+    border-right: 1px solid rgba(0,234,255,.12);
+    background: rgba(3,10,25,.9);
+    overflow-y: auto;
+    transition: transform .3s;
+}
+
+#main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    position: relative;
+}
+
+#chatArea {
+    flex: 1;
+    overflow-y: auto;
+    padding: 30px;
+}
+
+.message {
+    max-width: 850px;
+    padding: 17px 20px;
+    border-radius: 14px;
+    margin-bottom: 18px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.user-message {
+    margin-left: auto;
+    background: rgba(20,80,170,.25);
+    border: 1px solid rgba(0,180,255,.25);
+}
+
+.ai-message {
+    background: rgba(12,30,55,.8);
+    border: 1px solid rgba(0,234,255,.12);
+}
+
+.quick-card {
+    background: linear-gradient(
+        145deg,
+        rgba(14,34,67,.9),
+        rgba(8,15,37,.8)
+    );
+    border: 1px solid rgba(0,234,255,.2);
+    border-radius: 15px;
+    padding: 20px;
+    cursor: pointer;
+    transition: .25s;
+}
+
+.quick-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--cyan);
+    box-shadow: 0 0 24px rgba(0,234,255,.13);
+}
+
+#commandBar {
+    padding: 15px 25px 24px;
+}
+
+#commandInput {
+    flex: 1;
+    background: transparent;
+    outline: none;
+    min-width: 0;
+    color: white;
+}
+
+#jarvisOrb {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 1px solid var(--cyan);
+    background: radial-gradient(circle,#25dfff,#0642a3 65%,#020617);
+    box-shadow: 0 0 20px rgba(0,234,255,.6);
+    animation: orbPulse 2s infinite alternate;
+    cursor: pointer;
+}
+
+@keyframes orbPulse {
+    from { box-shadow: 0 0 10px #00eaff; }
+    to { box-shadow: 0 0 35px #326bff, 0 0 60px #00eaff; }
+}
+
+#jarvisMode {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(2,6,20,.97);
+    z-index: 20;
+    overflow-y: auto;
+    padding: 25px;
+}
+
+#jarvisMode.active {
+    display: block;
+}
+
+.core {
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    position: relative;
+    margin: 30px auto;
+    background: radial-gradient(
+        circle,
+        #00eaff 0%,
+        #1268b5 25%,
+        #111d58 55%,
+        transparent 70%
+    );
+    box-shadow:
+        0 0 35px #00c8ff,
+        0 0 90px rgba(0,100,255,.4);
+    animation: corePulse 3s infinite alternate;
+}
+
+.core:before,
+.core:after {
+    content: "";
+    position: absolute;
+    inset: -15px;
+    border: 1px solid rgba(0,234,255,.7);
+    border-radius: 50%;
+    animation: rotate 8s linear infinite;
+}
+
+.core:after {
+    inset: -28px;
+    border-color: rgba(168,85,247,.5);
+    animation-direction: reverse;
+    animation-duration: 12s;
+}
+
+@keyframes corePulse {
+    from { transform: scale(.94); filter: brightness(.8); }
+    to { transform: scale(1.06); filter: brightness(1.3); }
+}
+
+@keyframes rotate {
+    to { transform: rotate(360deg); }
+}
+
+.metric {
+    border: 1px solid rgba(0,234,255,.15);
+    background: rgba(8,25,50,.75);
+    padding: 18px;
+    border-radius: 13px;
+}
+
+.progress {
+    height: 5px;
+    background: #10213b;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress span {
+    display: block;
+    height: 100%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+    transition: width .5s;
+}
+
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    background: rgba(0,0,0,.82);
+    backdrop-filter: blur(10px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal.show {
+    display: flex;
+}
+
+.modal-panel {
+    width: min(700px,100%);
+    max-height: 90dvh;
+    overflow-y: auto;
+    border: 1px solid rgba(0,234,255,.35);
+    background: #071326;
+    border-radius: 20px;
+    padding: 25px;
+}
+
+.plan {
+    border: 1px solid rgba(0,234,255,.2);
+    background: rgba(15,35,65,.7);
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.primary {
+    background: linear-gradient(90deg,#087eea,#5b4cf0);
+    border-radius: 9px;
+    padding: 11px 18px;
+    color: white;
+    font-weight: 600;
+}
+
+.secondary {
+    border: 1px solid rgba(0,234,255,.3);
+    border-radius: 9px;
+    padding: 10px 16px;
+    color: #a5efff;
+}
+
+#toast {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    z-index: 200;
+    background: #102644;
+    border: 1px solid var(--cyan);
+    padding: 13px 20px;
+    border-radius: 10px;
+    display: none;
+}
+
+#toast.show {
+    display: block;
+}
+
+@media(max-width:800px) {
+
+    #workspace {
+        grid-template-columns: 1fr;
+    }
+
+    #sidebar {
+        position: fixed;
+        inset: 65px auto 0 0;
+        width: 270px;
+        z-index: 40;
+        transform: translateX(-100%);
+    }
+
+    #sidebar.open {
+        transform: translateX(0);
+    }
+
+    #chatArea {
+        padding: 15px;
+    }
+
+    #commandBar {
+        padding: 12px;
+    }
+
+    .core {
+        width: 145px;
+        height: 145px;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+<header class="h-16 flex items-center justify-between px-4 md:px-7 border-b border-cyan-500/20 bg-slate-950/90">
+
+    <div class="flex items-center gap-3">
+
+        <button id="historyButton" class="secondary">
+            ☰ History
+        </button>
+
+        <button onclick="openUpgrade()" class="primary">
+            ⚡ Upgrade Plan
+        </button>
+
+    </div>
+
+    <div class="text-right">
+
+        <div class="font-bold tracking-[.25em] text-cyan-300">
+            ASTRA Q-CORE
+        </div>
+
+        <div class="text-[9px] tracking-[.25em] text-slate-500">
+            EXA-SCALE AI // PROTOCOL 9.4
+        </div>
+
+    </div>
+
+    <div id="userTier" class="text-xs text-cyan-300">
+        FREE CORE
+    </div>
+
+</header>
+
+
+<div id="workspace">
+
+    <aside id="sidebar" class="p-4">
+
+        <div class="flex justify-between items-center mb-5">
+            <span class="text-cyan-300 font-bold">WORKSPACE</span>
+            <button onclick="newChat()" class="text-xs text-cyan-300">
+                + New
+            </button>
+        </div>
+
+        <div class="text-xs text-slate-500 mb-3">
+            RECENT CONVERSATIONS
+        </div>
+
+        <div id="historyList" class="space-y-2"></div>
+
+        <hr class="border-cyan-900/50 my-6">
+
+        <div class="text-xs text-slate-500 mb-3">
+            AI MODULES
+        </div>
+
+        <div class="space-y-2">
+
+            <button onclick="runMode('coding')" class="secondary w-full text-left">
+                ◈ Codex Builder
+            </button>
+
+            <button onclick="runMode('research')" class="secondary w-full text-left">
+                ◈ Research Engine
+            </button>
+
+            <button onclick="runMode('architecture')" class="secondary w-full text-left">
+                ◈ Neural Architect
+            </button>
+
+            <button onclick="runMode('analyst')" class="secondary w-full text-left">
+                ◈ Data Analyst
+            </button>
+
+            <button onclick="runTeam()" class="secondary w-full text-left">
+                ◈ AI Teammates
+            </button>
+
+            <button onclick="activateJarvis()" class="secondary w-full text-left">
+                ◈ JARVIS / SkyDive
+            </button>
+
+        </div>
+
+        <div class="mt-8 text-xs text-slate-600">
+            ASTRA SYSTEM ONLINE
+        </div>
+
+    </aside>
+
+
+    <main id="main">
+
+        <section id="chatArea">
+
+            <div class="max-w-5xl mx-auto">
+
+                <div class="text-center mt-10 mb-12">
+
+                    <div class="text-cyan-300 text-xs tracking-[.5em]">
+                        ARTIFICIAL SUPERINTELLIGENCE INTERFACE
+                    </div>
+
+                    <h1 class="text-4xl md:text-6xl font-bold mt-5">
+                        <span class="neon">ASTRA</span>
+                        <span class="text-white">Q-CORE</span>
+                    </h1>
+
+                    <p class="text-slate-500 mt-4">
+                        Your intelligent digital command center.
+                    </p>
+
+                    <div class="core"></div>
+
+                    <div class="text-xs tracking-[.3em] text-cyan-400">
+                        NEURAL CORE STANDBY
+                    </div>
+
+                </div>
+
+
+                <div id="welcomeCards" class="grid md:grid-cols-3 gap-4">
+
+                    <button class="quick-card text-left"
+                    onclick="quickPrompt('Initialize quantum predictive analysis')">
+
+                        <div class="text-cyan-300 text-2xl mb-3">◈</div>
+
+                        <div class="font-semibold">
+                            Quantum Predictive Analysis
+                        </div>
+
+                        <div class="text-xs text-slate-500 mt-2">
+                            Initialize predictive intelligence.
+                        </div>
+
+                    </button>
+
+
+                    <button class="quick-card text-left"
+                    onclick="quickPrompt('Map deep neural architecture blueprint')">
+
+                        <div class="text-purple-300 text-2xl mb-3">⌘</div>
+
+                        <div class="font-semibold">
+                            Neural Architecture
+                        </div>
+
+                        <div class="text-xs text-slate-500 mt-2">
+                            Map intelligent system architecture.
+                        </div>
+
+                    </button>
+
+
+                    <button class="quick-card text-left"
+                    onclick="quickPrompt('Run autonomous exascale simulations')">
+
+                        <div class="text-blue-300 text-2xl mb-3">✧</div>
+
+                        <div class="font-semibold">
+                            Exascale Simulations
+                        </div>
+
+                        <div class="text-xs text-slate-500 mt-2">
+                            Analyze complex scenarios.
+                        </div>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section id="commandBar">
+
+            <div class="max-w-5xl mx-auto">
+
+                <div class="glass rounded-2xl flex items-center gap-3 p-3">
+
+                    <button id="jarvisOrb" onclick="activateJarvis()"
+                    title="Activate JARVIS">
+                        <span class="text-white font-bold text-xs">
+                            J
+                        </span>
+                    </button>
+
+                    <input
+                        id="commandInput"
+                        placeholder="Ask ASTRA anything..."
+                        autocomplete="off"
+                    >
+
+                    <button onclick="sendMessage()" class="primary">
+                        SEND
+                    </button>
+
+                </div>
+
+                <div class="flex justify-between text-[10px] text-slate-600 mt-3 px-2">
+
+                    <span>GROQ INTELLIGENCE ENGINE</span>
+
+                    <span id="connectionStatus">
+                        CONNECTING...
+                    </span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section id="jarvisMode">
+
+            <div class="flex justify-between items-center">
+
+                <div>
+                    <div class="text-cyan-300 tracking-widest text-sm">
+                        ASTRA SYSTEM OVERRIDE
+                    </div>
+
+                    <div class="text-xs text-slate-500 mt-1">
+                        JARVIS ACTIVE // PROTOCOL 9.4
+                    </div>
+                </div>
+
+                <button onclick="deactivateJarvis()" class="secondary">
+                    EXIT DASHBOARD
+                </button>
+
+            </div>
+
+
+            <div class="text-center mt-5">
+
+                <div class="core"></div>
+
+                <h2 class="text-2xl font-bold neon">
+                    NEURAL CORE
+                </h2>
+
+                <div class="text-xs text-slate-500 mt-2">
+                    SYNAPSE NETWORK INITIALIZED
+                </div>
+
+            </div>
+
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-8">
+
+                <div class="metric">
+                    <div class="text-xs text-slate-500">AI LOAD</div>
+                    <div id="aiLoad" class="text-2xl text-cyan-300 mt-2">--%</div>
+                    <div class="progress mt-3">
+                        <span id="aiProgress" style="width:0%"></span>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="text-xs text-slate-500">NEURAL CORE</div>
+                    <div class="text-2xl text-cyan-300 mt-2">ONLINE</div>
+                    <div class="text-xs text-green-400 mt-3">● Operational</div>
+                </div>
+
+                <div class="metric">
+                    <div class="text-xs text-slate-500">EXECUTION MODE</div>
+                    <div id="executionMode" class="text-xl text-cyan-300 mt-2">CLOUD</div>
+                    <div class="text-xs text-slate-500 mt-3">Device detected</div>
+                </div>
+
+                <div class="metric">
+                    <div class="text-xs text-slate-500">BACKGROUND WORKER</div>
+                    <div id="workerStatus" class="text-xl text-cyan-300 mt-2">READY</div>
+                    <div class="text-xs text-slate-500 mt-3">Queue telemetry</div>
+                </div>
+
+            </div>
+
+
+            <div class="grid lg:grid-cols-2 gap-4 mt-5">
+
+                <div class="metric">
+
+                    <h3 class="text-cyan-300 font-semibold mb-4">
+                        SYSTEM TELEMETRY
+                    </h3>
+
+                    <div class="flex justify-between text-sm mb-3">
+                        <span>API Connection</span>
+                        <span class="text-green-400">● Online</span>
+                    </div>
+
+                    <div class="flex justify-between text-sm mb-3">
+                        <span>Permission Shield</span>
+                        <span class="text-cyan-300">● Active</span>
+                    </div>
+
+                    <div class="flex justify-between text-sm mb-3">
+                        <span>Cloud Execution</span>
+                        <span class="text-cyan-300">● Ready</span>
+                    </div>
+
+                    <div class="flex justify-between text-sm">
+                        <span>Device Control</span>
+                        <span id="controlStatus" class="text-yellow-400">
+                            Restricted
+                        </span>
+                    </div>
+
+                </div>
+
+
+                <div class="metric">
+
+                    <h3 class="text-cyan-300 font-semibold mb-4">
+                        SECURITY ALERTS
+                    </h3>
+
+                    <div id="securityLog" class="text-sm text-slate-400 space-y-3">
+
+                        <div>● Permission Shield initialized.</div>
+                        <div>● Payment protection enabled.</div>
+                        <div>● Destructive action protection enabled.</div>
+                        <div>● Cloud worker connection initialized.</div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="metric mt-5">
+
+                <div class="flex justify-between items-center">
+
+                    <h3 class="text-cyan-300 font-semibold">
+                        LIVE SYSTEM EVENTS
+                    </h3>
+
+                    <span class="text-xs text-green-400">
+                        ● LIVE
+                    </span>
+
+                </div>
+
+                <div id="telemetryLog"
+                class="mt-4 text-xs text-slate-400 space-y-2">
+
+                    <div>ASTRA initialized.</div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+</div>
+
+
+<div id="upgradeModal" class="modal">
+
+    <div class="modal-panel">
+
+        <div class="flex justify-between items-center mb-6">
+
+            <div>
+                <h2 class="text-2xl font-bold neon">
+                    UPGRADE ASTRA
+                </h2>
+
+                <p class="text-xs text-slate-500 mt-2">
+                    Unlock additional intelligence capabilities.
+                </p>
+            </div>
+
+            <button onclick="closeModal('upgradeModal')"
+            class="text-slate-400 text-2xl">
+                ×
+            </button>
+
+        </div>
+
+
+        <div class="grid md:grid-cols-3 gap-3">
+
+            <div class="plan">
+
+                <h3 class="text-cyan-300 font-bold">PRO CORE</h3>
+
+                <div class="text-3xl font-bold mt-3">₹499</div>
+
+                <div class="text-xs text-slate-500">/month</div>
+
+                <ul class="text-sm text-slate-400 space-y-3 mt-5">
+                    <li>✓ Desktop SkyDive</li>
+                    <li>✓ Codex Builder</li>
+                    <li>✓ Muse Assistant</li>
+                    <li>✓ AI Voice</li>
+                </ul>
+
+                <button onclick="buyPlan('pro')"
+                class="primary w-full mt-6">
+                    SELECT PRO
+                </button>
+
+            </div>
+
+
+            <div class="plan border-cyan-400">
+
+                <h3 class="text-purple-300 font-bold">ULTRA JARVIS</h3>
+
+                <div class="text-3xl font-bold mt-3">₹1,499</div>
+
+                <div class="text-xs text-slate-500">/month</div>
+
+                <ul class="text-sm text-slate-400 space-y-3 mt-5">
+                    <li>✓ Everything in Pro</li>
+                    <li>✓ 24/7 Cloud Worker</li>
+                    <li>✓ 3 AI Teammates</li>
+                    <li>✓ Priority Models</li>
+                </ul>
+
+                <button onclick="buyPlan('ultra')"
+                class="primary w-full mt-6">
+                    SELECT ULTRA
+                </button>
+
+            </div>
+
+
+            <div class="plan">
+
+                <h3 class="text-yellow-300 font-bold">TITAN BUSINESS</h3>
+
+                <div class="text-3xl font-bold mt-3">₹3,999</div>
+
+                <div class="text-xs text-slate-500">/month</div>
+
+                <ul class="text-sm text-slate-400 space-y-3 mt-5">
+                    <li>✓ Everything in Ultra</li>
+                    <li>✓ 10 AI Agents</li>
+                    <li>✓ Dedicated Workspace</li>
+                    <li>✓ Automation Triggers</li>
+                </ul>
+
+                <button onclick="buyPlan('titan')"
+                class="primary w-full mt-6">
+                    SELECT TITAN
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div id="approvalModal" class="modal">
+
+    <div class="modal-panel max-w-md">
+
+        <div class="text-center">
+
+            <div class="text-4xl text-yellow-400 mb-4">⚠</div>
+
+            <h2 class="text-xl font-bold text-yellow-300">
+                SECURITY APPROVAL REQUIRED
+            </h2>
+
+            <p class="text-sm text-slate-400 mt-4">
+                ASTRA has requested permission to perform a
+                sensitive action.
+            </p>
+
+            <div id="approvalDescription"
+            class="bg-slate-900 p-4 rounded-xl mt-5 text-sm text-left"></div>
+
+            <div class="flex gap-3 mt-6">
+
+                <button onclick="resolveApproval(false)"
+                class="secondary flex-1">
+                    DENY
+                </button>
+
+                <button onclick="resolveApproval(true)"
+                class="primary flex-1">
+                    APPROVE
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div id="authModal" class="modal">
+
+    <div class="modal-panel max-w-md">
+
+        <h2 class="text-2xl neon font-bold mb-5">
+            ASTRA ACCOUNT
+        </h2>
+
+        <div class="space-y-3">
+
+            <input id="authEmail"
+            type="email"
+            placeholder="Email address"
+            class="w-full p-3 rounded-lg bg-slate-900 border border-cyan-900 outline-none">
+
+            <input id="authPassword"
+            type="password"
+            placeholder="Password (12+ characters)"
+            class="w-full p-3 rounded-lg bg-slate-900 border border-cyan-900 outline-none">
+
+            <button onclick="authenticate('login')"
+            class="primary w-full">
+                SIGN IN
+            </button>
+
+            <button onclick="authenticate('register')"
+            class="secondary w-full">
+                CREATE ACCOUNT
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div id="toast"></div>
+
+
+<script>
+
+"use strict";
+
+
+const state = {
+    user: null,
+    device: null,
+    socket: null,
+    currentMode: "chat",
+    approvalId: null,
+    history: [],
+    connected: false
+};
+
+
+const $ = id => document.getElementById(id);
+
+
+function toast(message) {
+
+    const element = $("toast");
+
+    element.textContent = message;
+    element.classList.add("show");
+
+    setTimeout(() => {
+        element.classList.remove("show");
+    }, 3500);
+
+}
+
+
+async function api(url, options = {}) {
+
+    const response = await fetch(url, {
+        credentials: "same-origin",
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        }
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+
+        if (response.status === 401) {
+            $("authModal").classList.add("show");
+        }
+
+        if (response.status === 403) {
+            openUpgrade();
+        }
+
+        throw new Error(
+            typeof data.detail === "string"
+                ? data.detail
+                : data.detail?.error || "Request failed."
+        );
+
+    }
+
+    return data;
+
+}
+
+
+function openModal(id) {
+    $(id).classList.add("show");
+}
+
+
+function closeModal(id) {
+    $(id).classList.remove("show");
+}
+
+
+function openUpgrade() {
+    openModal("upgradeModal");
+}
+
+
+async function initialize() {
+
+    try {
+
+        state.device = await api("/api/device");
+
+        const user = await api("/api/me");
+
+        state.user = user;
+
+        updateUser();
+
+        await loadHistory();
+
+        connectSocket();
+
+    } catch {
+
+        $("authModal").classList.add("show");
+
+    }
+
+}
+
+
+function updateUser() {
+
+    if (!state.user) return;
+
+    $("userTier").textContent =
+        state.user.tier.toUpperCase() + " CORE";
+
+    $("executionMode").textContent =
+        state.device.execution.toUpperCase();
+
+    $("controlStatus").textContent =
+        state.device.computer_control
+            ? "Enabled"
+            : "Restricted";
+
+}
+
+
+async function authenticate(mode) {
+
+    const email = $("authEmail").value.trim();
+    const password = $("authPassword").value;
+
+    try {
+
+        await api(
+            mode === "login"
+                ? "/api/login"
+                : "/api/register",
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    email,
+                    password
+                })
+            }
+        );
+
+        closeModal("authModal");
+
+        toast("ASTRA account connected.");
+
+        await initialize();
+
+    } catch (error) {
+
+        toast(error.message);
+
+    }
+
+}
+
+
+function addMessage(role, content) {
+
+    $("welcomeCards").style.display = "none";
+
+    const area = $("chatArea");
+
+    const element = document.createElement("div");
+
+    element.className =
+        "message " +
+        (role === "user"
+            ? "user-message"
+            : "ai-message");
+
+    const label = document.createElement("div");
+
+    label.className =
+        "text-xs text-cyan-400 mb-2 font-bold";
+
+    label.textContent =
+        role === "user" ? "YOU" : "ASTRA Q-CORE";
+
+    const body = document.createElement("div");
+
+    body.textContent = content;
+
+    element.appendChild(label);
+    element.appendChild(body);
+
+    area.appendChild(element);
+
+    area.scrollTop = area.scrollHeight;
+
+}
+
+
+async function sendMessage() {
+
+    const input = $("commandInput");
+
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    if (!state.user) {
+        openModal("authModal");
+        return;
+    }
+
+    input.value = "";
+
+    addMessage("user", message);
+
+    try {
+
+        const result = await api("/api/chat", {
+            method: "POST",
+            body: JSON.stringify({
+                message,
+                mode: state.currentMode
+            })
+        });
+
+        addMessage("assistant", result.response);
+
+        if (result.mode === "chat" &&
+            state.currentMode !== "chat") {
+
+            toast("Using available standard AI routing.");
+
+        }
+
+        await loadHistory();
+
+    } catch (error) {
+
+        addMessage(
+            "assistant",
+            "ASTRA: " + error.message
+        );
+
+    }
+
+}
+
+
+function quickPrompt(text) {
+
+    $("commandInput").value = text;
+
+    sendMessage();
+
+}
+
+
+function newChat() {
+
+    $("chatArea").innerHTML = "";
+
+    $("welcomeCards").style.display = "grid";
+
+    $("chatArea").appendChild($("welcomeCards"));
+
+    $("commandInput").value = "";
+
+}
+
+
+function runMode(mode) {
+
+    if (!state.user) {
+        openModal("authModal");
+        return;
+    }
+
+    state.currentMode = mode;
+
+    const requirements = {
+        coding: "pro",
+        research: "pro",
+        architecture: "pro",
+        debugger: "pro",
+        analyst: "pro"
+    };
+
+    const levels = {
+        free: 0,
+        pro: 1,
+        ultra: 2,
+        titan: 3
+    };
+
+    const required = requirements[mode] || "free";
+
+    if (levels[state.user.tier] < levels[required]) {
+        openUpgrade();
+        return;
+    }
+
+    toast(mode.toUpperCase() + " activated.");
+
+    $("commandInput").focus();
+
+}
+
+
+function runTeam() {
+
+    if (!state.user) {
+        openModal("authModal");
+        return;
+    }
+
+    if (!["ultra", "titan"].includes(state.user.tier)) {
+        openUpgrade();
+        return;
+    }
+
+    const message = $("commandInput").value.trim();
+
+    if (!message) {
+        toast("Enter a task for your AI teammates.");
+        return;
+    }
+
+    runTeamRequest(message);
+
+}
+
+
+async function runTeamRequest(message) {
+
+    addMessage("user", message);
+
+    $("commandInput").value = "";
+
+    try {
+
+        const result = await api("/api/agents/team", {
+            method: "POST",
+            body: JSON.stringify({
+                message
+            })
+        });
+
+        addMessage("assistant", result.final);
+
+    } catch (error) {
+
+        toast(error.message);
+
+    }
+
+}
+
+
+async function loadHistory() {
+
+    try {
+
+        state.history = await api("/api/history");
+
+        const list = $("historyList");
+
+        list.replaceChildren();
+
+        state.history.slice(-25).reverse().forEach(item => {
+
+            if (item.role !== "user") return;
+
+            const button = document.createElement("button");
+
+            button.className =
+                "w-full text-left p-3 rounded-lg bg-slate-900/60 text-xs text-slate-400 hover:text-cyan-300";
+
+            button.textContent =
+                item.content.slice(0, 65);
+
+            button.onclick = () => {
+                $("commandInput").value = item.content;
+            };
+
+            list.appendChild(button);
+
+        });
+
+    } catch {
+
+        // History remains unavailable until authentication.
+
+    }
+
+}
+
+
+function connectSocket() {
+
+    if (!state.user) return;
+
+    if (state.socket) {
+        state.socket.close();
+    }
+
+    const protocol =
+        location.protocol === "https:" ? "wss:" : "ws:";
+
+    const socket = new WebSocket(
+        protocol + "//" + location.host + "/ws"
+    );
+
+    state.socket = socket;
+
+    socket.onopen = () => {
+
+        state.connected = true;
+
+        $("connectionStatus").textContent =
+            "● CONNECTED";
+
+        socket.send(JSON.stringify({
+            type: "telemetry"
+        }));
+
+    };
+
+    socket.onmessage = event => {
+
+        const data = JSON.parse(event.data);
+
+        if (data.type === "telemetry") {
+
+            $("workerStatus").textContent =
+                data.worker.toUpperCase();
+
+        }
+
+    };
+
+    socket.onclose = () => {
+
+        state.connected = false;
+
+        $("connectionStatus").textContent =
+            "● RECONNECTING";
+
+        setTimeout(connectSocket, 5000);
+
+    };
+
+}
+
+
+function activateJarvis() {
+
+    if (!state.user) {
+        openModal("authModal");
+        return;
+    }
+
+    if (state.user.tier === "free") {
+        openUpgrade();
+        return;
+    }
+
+    $("jarvisMode").classList.add("active");
+
+    addTelemetry("JARVIS dashboard initialized.");
+
+    startTelemetry();
+
+}
+
+
+function deactivateJarvis() {
+
+    $("jarvisMode").classList.remove("active");
+
+}
+
+
+let telemetryInterval = null;
+
+
+function startTelemetry() {
+
+    if (telemetryInterval) {
+        clearInterval(telemetryInterval);
+    }
+
+    telemetryInterval = setInterval(() => {
+
+        const value =
+            Math.floor(Math.random() * 35) + 15;
+
+        $("aiLoad").textContent = value + "%";
+
+        $("aiProgress").style.width = value + "%";
+
+    }, 2000);
+
+}
+
+
+function addTelemetry(message) {
+
+    const log = $("telemetryLog");
+
+    const element = document.createElement("div");
+
+    element.textContent =
+        new Date().toLocaleTimeString() + " // " + message;
+
+    log.prepend(element);
+
+    while (log.children.length > 20) {
+        log.lastElementChild.remove();
+    }
+
+}
+
+
+async function requestApproval(action, payload) {
+
+    const result = await api("/api/approvals", {
+        method: "POST",
+        body: JSON.stringify({
+            action,
+            payload
+        })
+    });
+
+    state.approvalId = result.approval_id;
+
+    $("approvalDescription").textContent =
+        "Requested action: " + action +
+        "\n\nReview the action and its consequences before approving.";
+
+    openModal("approvalModal");
+
+}
+
+
+async function resolveApproval(approved) {
+
+    if (!state.approvalId) return;
+
+    try {
+
+        await api("/api/approvals/resolve", {
+            method: "POST",
+            body: JSON.stringify({
+                approval_id: state.approvalId,
+                approved
+            })
+        });
+
+        closeModal("approvalModal");
+
+        addTelemetry(
+            approved
+                ? "Permission approved."
+                : "Permission denied."
+        );
+
+        toast(
+            approved
+                ? "Approval recorded."
+                : "Action denied."
+        );
+
+        state.approvalId = null;
+
+    } catch (error) {
+
+        toast(error.message);
+
+    }
+
+}
+
+
+async function buyPlan(plan) {
+
+    if (!state.user) {
+        openModal("authModal");
+        return;
+    }
+
+    try {
+
+        const result = await api("/api/payment/create", {
+            method: "POST",
+            body: JSON.stringify({ plan })
+        });
+
+        closeModal("upgradeModal");
+
+        if (!result.payment_session_id) {
+            throw new Error("Payment session unavailable.");
+        }
+
+        if (!window.Cashfree) {
+
+            const script = document.createElement("script");
+
+            script.src =
+                "https://sdk.cashfree.com/js/v3/cashfree.js";
+
+            script.onload = () => checkout(result);
+
+            document.head.appendChild(script);
+
+        } else {
+
+            checkout(result);
+
+        }
+
+    } catch (error) {
+
+        toast(error.message);
+
+    }
+
+}
+
+
+async function checkout(order) {
+
+    try {
+
+        const cashfree = await Cashfree({
+            mode:
+                location.hostname === "localhost"
+                    ? "sandbox"
+                    : "production"
+        });
+
+        await cashfree.checkout({
+            paymentSessionId: order.payment_session_id,
+            redirectTarget: "_self"
+        });
+
+    } catch (error) {
+
+        toast("Checkout failed: " + error.message);
+
+    }
+
+}
+
+
+$("historyButton").addEventListener("click", () => {
+
+    $("sidebar").classList.toggle("open");
+
+});
+
+
+$("commandInput").addEventListener("keydown", event => {
+
+    if (event.key === "Enter" && !event.shiftKey) {
+
+        event.preventDefault();
+
+        sendMessage();
+
+    }
+
+});
+
+
+document.addEventListener("visibilitychange", () => {
+
+    if (!document.hidden && state.user) {
+        loadHistory();
+    }
+
+});
+
+
+initialize();
+
+</script>
+
+</body>
+</html>
